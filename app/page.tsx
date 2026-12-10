@@ -40,9 +40,14 @@ export default async function Home() {
       {!user && <LoginForm />}
 
       {user && !profile && (
-        <div className="card">
-          <p>역할을 아직 정하지 않았습니다.</p>
-          <Link href="/role">역할 고르러 가기</Link>
+        /* 역할을 정하지 않았어도 로그인한 상태이므로 로그아웃을 둔다.
+           역할은 한 번 정하면 바꿀 수 없으므로(공고 2.1절), 로그아웃이 없으면
+           역할을 정하지 않고는 이 계정에서 빠져나갈 길이 없다. */
+        <div className="card row" style={{ justifyContent: 'space-between' }}>
+          <span>
+            역할을 아직 정하지 않았습니다. <Link href="/role">역할 고르러 가기</Link>
+          </span>
+          <LogoutButton />
         </div>
       )}
 
