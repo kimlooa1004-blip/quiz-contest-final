@@ -97,6 +97,8 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
           <p className="err" style={{ margin: 0 }}>
             자료와 문항을 읽지 못했습니다. 서버의 Supabase secret 키 설정을 확인해 주세요.
             이 화면의 목록이 비어 보여도 저장된 내용이 지워진 것은 아닙니다.
+            <br />
+            <span className="muted">서버가 받은 응답: {setterLoadError}</span>
           </p>
         </div>
       )}
