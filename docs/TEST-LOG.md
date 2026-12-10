@@ -367,3 +367,34 @@ Vercel 함수와 Supabase가 매 요청마다 깨어나기 때문으로 보인�
 공고 2.6.5항은 `question-approve`를 승인한 문항에 두지 말라고 한다. 채점 프로그램이
 승인 직후 화면을 확인하면 아직 단추가 남아 있을 수 있다. 서버 응답을 기다리지 않고
 화면을 먼저 바꾸도록 고친다.
+
+## 2026-12-10 배포가 막힌 것 — 커밋 작성자 이메일이 깃허브 계정과 안 맞음
+
+고친 판(`ecfe192`)을 푸시했는데 10분이 지나도 배포 앱의 `build-sha`가 옛 커밋
+`6c82088` 그대로였다. Vercel Deployments 목록에서 확인한 결과:
+
+```
+fix: 저장·승인한 결과를 서버를 기다…   ● Blocked   Production   ecfe192   main   13m ago
+chore: 출제자 화면 오류 안내에 서…      ● Ready 1m33s Production  6c82088   main   24m ago
+```
+
+Redeploy 창에 까닭이 적혀 있었다.
+
+```
+The deployment was blocked because Vercel couldn't find a Git account for the commit author.
+Hobby teams do not support collaboration. Please upgrade to Pro to add team members.
+```
+
+커밋 작성자를 견주어 보니 이메일이 달랐다.
+
+```
+ecfe192 | Kim Looa <kimlooa1004@users.noreply.github.com>        ← 막힘
+e4b8dee | kimlooa1004-blip <kimlooa1004-blip@users.noreply.github.com>  ← 배포됨
+```
+
+깃허브 아이디는 `kimlooa1004-blip`인데 `-blip`이 빠진 이메일로 커밋해서, Vercel이
+작성자를 저장소 주인과 잇지 못하고 막았다. 앱의 문제가 아니라 배포 설정 문제다.
+
+고친 방법: 이력을 덮어쓰지 않고(`git commit --amend` 쓰지 않음, 공고 3.2절·CLAUDE.md 8절)
+저장소의 `user.email`을 `kimlooa1004-blip@users.noreply.github.com`으로 맞춘 뒤
+올바른 작성자로 커밋을 하나 더 얹어 배포를 다시 돌렸다.
