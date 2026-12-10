@@ -621,3 +621,42 @@ AI 초안 · 정답 1번  대한민국에서 가장 큰 섬은 무엇인가?
 
 `start-attempt` 단추가 화면에 없다. (공고 2.4절: 숨기기·못 누르게 하기·「막힘」 중 하나)
 DB 쪽에서도 유니크 제약으로 막는 것은 규칙 시험 25건에서 이미 확인했다.
+
+## 2026-12-10 깃허브 로그인이 다른 앱으로 돌아가는 것을 찾음 (기본 기능 ⑦)
+
+배포 판 `a093e28`. 로그아웃한 뒤 첫 화면에서 `github-login` 을 눌렀다.
+고치기 전 상태의 기록이다.
+
+깃허브 인증을 마치고 돌아온 곳이 이 앱이 아니었다.
+
+```
+돌아온 주소: https://shopping-list-app-ch8-ten.vercel.app
+기대한 주소: https://quiz-contest-final-nu.vercel.app/auth/callback
+```
+
+`shopping-list-app-ch8-ten.vercel.app` 은 8장 실습으로 만든 쇼핑 리스트 앱이다.
+무료 요금제의 활성 프로젝트 한도 때문에 이 과제는 8장 Supabase 프로젝트에 `qz_`
+테이블을 더해 쓰고 있다(공고 2.7.2항이 허용). 그래서 그 프로젝트의 인증 설정이
+8장 앱을 가리키고 있었다.
+
+### 앱 코드 쪽은 맞다
+
+`components/LoginForm.tsx` 29~33줄.
+
+```tsx
+const { error } = await supabaseBrowser().auth.signInWithOAuth({
+  provider: 'github',
+  // 인증 뒤 이 앱의 배포 주소로 돌아온다 (공고 2.6.2항)
+  options: { redirectTo: `${window.location.origin}/auth/callback` },
+});
+```
+
+`redirectTo` 로 이 앱의 `/auth/callback` 을 정확히 넘기고 있다.
+
+### 까닭
+
+Supabase 는 `redirectTo` 가 **Redirect URLs 허용 목록에 없으면 무시하고** Site URL 로
+보낸다. 이 프로젝트의 Site URL 이 8장 앱이고, 퀴즈 앱 주소가 허용 목록에 없었다.
+
+코드로 고칠 수 있는 것이 아니라 Supabase 대시보드의 인증 설정을 고쳐야 한다.
+Authentication → URL Configuration 에서 Redirect URLs 에 퀴즈 앱 주소를 더한다.
