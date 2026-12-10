@@ -23,6 +23,10 @@ export default async function Home() {
     .select('id, setter_id, title, starts_at, ends_at')
     .order('starts_at', { ascending: false });
 
+  // 오류 내용을 화면에 그대로 내보내지 않는다. 내부 구조나 키가 섞여 나갈 수 있어서다.
+  // 자세한 내용은 서버 로그에만 남긴다.
+  if (error) console.error('[첫 화면] 대회 목록을 읽지 못했습니다:', error);
+
   const contests = (data ?? []) as ContestRow[];
   const now = new Date();
 
@@ -62,7 +66,9 @@ export default async function Home() {
       )}
 
       <h2>대회 목록</h2>
-      {error && <p className="err">대회 목록을 읽지 못했습니다: {error.message}</p>}
+      {error && (
+        <p className="err">대회 목록을 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.</p>
+      )}
       {contests.length === 0 && <p className="muted">아직 열린 대회가 없습니다.</p>}
 
       {contests.length > 0 && (
