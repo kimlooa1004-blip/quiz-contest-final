@@ -418,6 +418,16 @@ grant select on qz_responses to authenticated;
 -- 순위표는 외부인도 본다
 grant select on qz_leaderboard to anon, authenticated;
 
+-- service_role: 서버 라우트 전용 열쇠다 (강의 7장 방식).
+--   브라우저에는 절대 내려가지 않고 Vercel 환경 변수에만 둔다.
+--   RLS는 건너뛰지만 테이블 권한은 건너뛰지 않으므로 여기서 따로 주어야 한다.
+--   이것을 빠뜨렸더니 출제자 화면이 자료·문항을 읽지 못했다.
+--   (2026-12-10에 찾아 고침, docs/TEST-LOG.md 참고)
+grant select, insert, update, delete on
+  qz_profiles, qz_contests, qz_sources, qz_questions, qz_attempts, qz_responses
+  to service_role;
+grant select on qz_leaderboard to service_role;
+
 -- ---------------------------------------------------------------------
 -- 7. RLS 정책
 -- ---------------------------------------------------------------------
@@ -602,3 +612,10 @@ grant execute on function qz_my_role() to anon, authenticated;
 grant execute on function qz_is_setter_of(uuid) to anon, authenticated;
 grant execute on function qz_revealed(uuid) to anon, authenticated;
 grant execute on function qz_norm(text) to anon, authenticated;
+
+-- 서버 라우트도 같은 함수를 쓴다
+grant execute on function qz_submit_attempt(uuid, jsonb) to service_role;
+grant execute on function qz_my_role() to service_role;
+grant execute on function qz_is_setter_of(uuid) to service_role;
+grant execute on function qz_revealed(uuid) to service_role;
+grant execute on function qz_norm(text) to service_role;
