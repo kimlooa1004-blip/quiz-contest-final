@@ -61,3 +61,51 @@
 PostgREST에 HTTP로 직접 요청하는 시험(`curl`)을 아직 못 돌렸다.
 역할을 바꿔 질의한 결과와 같은 권한 체계를 거치지만, **같은 시험은 아니다.**
 배포 뒤에 브라우저나 다른 경로로 다시 확인해야 한다.
+
+---
+
+## 2026-12-10 · 접근 제한 2차 점검 (배포 앱에서 실제 HTTP 요청)
+
+- 대상: 배포 앱 `https://quiz-contest-final-nu.vercel.app` (커밋 `e4b8dee`)
+- 방법: 배포한 앱 화면을 브라우저로 열고, 그 페이지의 콘솔에서 `fetch`로
+  Supabase PostgREST에 직접 요청. 1차 점검 때 "못 돌렸다"고 적은 HTTP 시험을 이번에 돌렸다.
+- 쓴 키: publishable(anon) 키. 외부인과 똑같은 조건이다.
+
+| 번호 | 요청 | 기대 | 실제 응답 |
+|---|---|---|---|
+| H1 | `GET /rest/v1/qz_questions?select=correct_choice&limit=1` | 막힘 | **401** · `{"code":"42501", ... "message":"permission denied for table qz_questions"}` |
+| H6 | `GET /rest/v1/qz_contests?select=id,title&limit=1` | 보여야 함 | **200** · `[]` |
+| — | `GET /rest/v1/qz_leaderboard?select=*&limit=1` | 보여야 함 | **200** · `[]` |
+
+열 단위 권한이 화면이 아니라 **요청 수준에서** 정답을 막는 것을 확인했다.
+1차 점검에서 `set local role`로 본 결과와 같은 결론이다.
+
+### 표지 확인 (배포 앱 첫 화면, 비로그인)
+
+| 표지 | 값 |
+|---|---|
+| `build-sha` | `e4b8dee` (그때 배포된 커밋과 일치) |
+| `submitter` | `1922 김루아` |
+
+---
+
+## 2026-12-10 · 배포 설정에서 찾은 문제
+
+### 환경 변수에 여러 변수가 한 칸에 들어감
+
+- 증상: 첫 화면에 `TypeError: Cannot convert argument to a ByteString because the
+  character at index 236 has a value of 44608 which is greater than 255.`
+- 원인: `NEXT_PUBLIC_SUPABASE_ANON_KEY` 값에 키(208자) 뒤로 줄바꿈과
+  `NEXT_PUBLIC_SUBMITTER=1922 김루아` 가 그대로 이어 붙어 있었다.
+  208 + 1 + `NEXT_PUBLIC_SUBMITTER=1922 `(27자) = 236번째 글자가 '김'(U+AE40, 44608)이다.
+- 확인 방법: 배포된 클라이언트 번들에서 키 바로 뒤 20글자를 꺼내 봄
+  → `"\nNEXT_PUBLIC_SUBMIT"`
+- 고침: Vercel에서 그 변수를 지우고 키만 넣어 다시 만듦.
+  `NEXT_PUBLIC_` 접두사가 붙은 변수는 Type을 `Config`로 해야 저장된다.
+
+### 오류 내용이 화면에 그대로 노출됨 (앱 코드 문제)
+
+- 첫 화면이 Supabase 오류 메시지를 사용자 화면에 그대로 찍고 있었다.
+- 오류 글에 내부 구조나 설정 값이 섞여 나갈 수 있다 (웹 앱 보안 수칙 위반).
+- 노출 전 판: 커밋 `a6533aa` · 고친 판: 커밋 `e4b8dee`
+- `a6533aa` 판은 그 배포의 고정 주소에 아직 남아 있어 고치기 전 화면을 확인할 수 있다.
