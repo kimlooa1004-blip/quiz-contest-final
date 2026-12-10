@@ -43,9 +43,10 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
   // 출제자임을 확인한 뒤 서버에서 secret 키로 읽어 내려보낸다 (강의 7장 방식).
   let sourceText = '';
   let questions: QuestionRow[] = [];
+  let setterLoadError = '';
   if (isSetter) {
     const admin = supabaseAdmin();
-    const [{ data: src }, { data: qs }] = await Promise.all([
+    const [srcRes, qsRes] = await Promise.all([
       admin.from('qz_sources').select('body').eq('contest_id', id).maybeSingle(),
       admin
         .from('qz_questions')
@@ -53,8 +54,15 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
         .eq('contest_id', id)
         .order('created_at', { ascending: true }),
     ]);
-    sourceText = src?.body ?? '';
-    questions = (qs ?? []) as QuestionRow[];
+    // 오류를 조용히 삼키면 안 된다. secret 키가 잘못 설정되어 권한이 없을 때
+    // 빈 결과가 돌아오는데, 그걸 '자료 없음 / 초안 0개'로 보여 주면
+    // 설정이 틀린 것을 알아챌 수 없다.
+    if (srcRes.error || qsRes.error) {
+      setterLoadError = srcRes.error?.message ?? qsRes.error?.message ?? '알 수 없는 까닭';
+      console.error('[대회 화면] 출제자 자료·문항을 읽지 못했습니다:', srcRes.error, qsRes.error);
+    }
+    sourceText = srcRes.data?.body ?? '';
+    questions = (qsRes.data ?? []) as QuestionRow[];
   }
 
   // 응시자가 이 대회에 이미 응시했는지
@@ -83,6 +91,15 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
         <span>종료 {formatKst(contest.ends_at)}</span>
         <span>정답 공개 {formatKst(revealAt(contest.ends_at))}</span>
       </p>
+
+      {isSetter && setterLoadError && (
+        <div className="card">
+          <p className="err" style={{ margin: 0 }}>
+            자료와 문항을 읽지 못했습니다. 서버의 Supabase secret 키 설정을 확인해 주세요.
+            이 화면의 목록이 비어 보여도 저장된 내용이 지워진 것은 아닙니다.
+          </p>
+        </div>
+      )}
 
       {isSetter && (
         <SetterContestPanel

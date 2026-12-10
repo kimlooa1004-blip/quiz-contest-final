@@ -14,9 +14,35 @@ import 'server-only';
  */
 import { createClient } from '@supabase/supabase-js';
 
+/** 넣은 값이 secret 키가 아니라 공개 키인지 가려낸다.
+ *  공개 키가 들어가면 권한이 없어 질의가 조용히 빈 결과를 돌려주므로,
+ *  설정이 틀린 것을 알아채지 못한 채 '자료 없음'으로 보이게 된다.
+ *  그래서 처음부터 크게 실패하게 만든다. */
+function looksLikePublishableKey(key: string): boolean {
+  if (key.startsWith('sb_publishable_')) return true;
+  const parts = key.split('.');
+  if (parts.length === 3) {
+    try {
+      const payload = JSON.parse(
+        Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'),
+      );
+      return payload?.role === 'anon';
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
 export function supabaseAdmin() {
-  const key = process.env.SUPABASE_SECRET_KEY;
+  const key = process.env.SUPABASE_SECRET_KEY?.trim();
   if (!key) throw new Error('SUPABASE_SECRET_KEY 환경 변수가 없습니다.');
+  if (looksLikePublishableKey(key)) {
+    throw new Error(
+      'SUPABASE_SECRET_KEY 에 publishable(anon) 키가 들어 있습니다. ' +
+        'Supabase의 secret 키(옛 이름 service_role)를 넣어야 합니다.',
+    );
+  }
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, key, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
