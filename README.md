@@ -117,3 +117,15 @@ DB는 `db/schema.sql` 을 Supabase SQL Editor에 붙여 넣어 적용한다.
 
 환경 변수는 `.env.example` 을 참고한다. `NEXT_PUBLIC_` 이 붙지 않은 값
 (`SUPABASE_SECRET_KEY`, `OPENROUTER_API_KEY`)은 브라우저로 내려보내지 않는다.
+
+## Playwright MCP
+
+배포 앱을 브라우저로 시험하는 데 Playwright MCP를 쓴다. 저장소 뿌리의 `.mcp.json`에
+서버를 적어 두었으므로, 이 폴더에서 클로드 코드를 열면 그대로 잡힌다.
+
+```
+claude
+```
+
+처음 열 때 이 저장소의 MCP 서버를 쓸지 묻는다. 허용하면 `mcp__playwright__*` 도구가
+생긴다. (공고 3.3절 4번)
