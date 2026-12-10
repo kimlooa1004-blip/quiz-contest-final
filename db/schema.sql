@@ -458,18 +458,18 @@ create policy qz_contests_update_setter on qz_contests
   with check (setter_id = auth.uid() and starts_at > now());
 
 -- qz_sources ----------------------------------------------------------
-drop policy if exists qz_sources_setter_all on qz_sources;
-create policy qz_sources_setter_all on qz_sources
+drop policy if exists qz_sources_setter_select on qz_sources;
+create policy qz_sources_setter_select on qz_sources
   for select to authenticated
   using (qz_is_setter_of(contest_id));
 
-drop policy if exists qz_sources_insert_setter on qz_sources;
-create policy qz_sources_insert_setter on qz_sources
+drop policy if exists qz_sources_setter_insert on qz_sources;
+create policy qz_sources_setter_insert on qz_sources
   for insert to authenticated
   with check (qz_is_setter_of(contest_id));
 
-drop policy if exists qz_sources_update_setter on qz_sources;
-create policy qz_sources_update_setter on qz_sources
+drop policy if exists qz_sources_setter_update on qz_sources;
+create policy qz_sources_setter_update on qz_sources
   for update to authenticated
   using (qz_is_setter_of(contest_id))
   with check (qz_is_setter_of(contest_id));
