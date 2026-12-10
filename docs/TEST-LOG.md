@@ -660,3 +660,28 @@ Supabase 는 `redirectTo` 가 **Redirect URLs 허용 목록에 없으면 무시�
 
 코드로 고칠 수 있는 것이 아니라 Supabase 대시보드의 인증 설정을 고쳐야 한다.
 Authentication → URL Configuration 에서 Redirect URLs 에 퀴즈 앱 주소를 더한다.
+
+## 2026-12-10 깃허브 로그인 — 고친 뒤 통과 (기본 기능 ⑦)
+
+Supabase Authentication → URL Configuration 의 Redirect URLs 에
+`https://quiz-contest-final-nu.vercel.app/**` 를 더했다. Site URL 과 8장 앱 설정은
+건드리지 않았다.
+
+다시 로그아웃하고 `github-login` 을 눌렀다.
+
+```
+돌아온 주소: https://quiz-contest-final-nu.vercel.app/role
+
+역할 고르기
+역할은 한 번만 정할 수 있고 나중에 바꿀 수 없습니다. (공고 2.1절)
+표시 이름 / 역할
+  응시자 — 대회에 응시합니다
+  출제자 — 대회를 열고 문항을 냅니다
+이 역할로 정하기
+```
+
+이제 이 앱으로 돌아온다. 역할이 없는 계정이므로 역할 고르기 화면이 나오는 것이 맞다.
+역할은 한 번 정하면 바꿀 수 없으므로 여기서 멈췄다.
+
+고친 것은 앱 코드가 아니라 Supabase 인증 설정이다. 저장소에 담을 것이 없으므로
+이 기록으로 남긴다.
