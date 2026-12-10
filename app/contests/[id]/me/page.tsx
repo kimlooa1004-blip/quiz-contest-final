@@ -20,7 +20,7 @@ export default async function MyAnswersPage({ params }: { params: Promise<{ id: 
   const admin = supabaseAdmin();
   const { data: a } = await admin
     .from('qz_attempts')
-    .select('id, started_at, submitted_at, score, late, question_order')
+    .select('id, started_at, submitted_at, score, late, question_order, choice_order')
     .eq('contest_id', id).eq('player_id', profile.user_id).maybeSingle();
 
   const reveal = revealAt(c.ends_at as string);
@@ -55,6 +55,20 @@ export default async function MyAnswersPage({ params }: { params: Promise<{ id: 
     ((rs ?? []) as { question_id: string; choice: number }[]).map((r) => [r.question_id, r.choice]),
   );
   const order = (a.question_order ?? []) as string[];
+
+  /** 응시자가 화면에서 본 자리(1~4)로 되돌린다.
+   *
+   *  qz_responses.choice 에는 섞기 전 번호가 들어간다(공고 2.7.3항). 그 번호를 그대로
+   *  보이면 응시 화면에서 4번 자리였던 선택지가 여기서는 1번으로 나와 어긋난다.
+   *  choice_order[문항id] 는 '화면 n번째 자리에 올 섞기 전 번호'의 배열이므로,
+   *  그 안에서 섞기 전 번호를 찾으면 응시자가 본 자리가 나온다. */
+  const choiceOrder = (a.choice_order ?? {}) as Record<string, number[]>;
+  function shownPos(qid: string, originalChoice: number): number | null {
+    const row = choiceOrder[qid];
+    if (!Array.isArray(row)) return null;
+    const i = row.indexOf(originalChoice);
+    return i >= 0 ? i + 1 : null;
+  }
 
   const submitted = Boolean(a.submitted_at);
   const elapsed = submitted ? elapsedSec(a.started_at as string, a.submitted_at as string) : null;
@@ -100,12 +114,15 @@ export default async function MyAnswersPage({ params }: { params: Promise<{ id: 
                   <td>{i + 1}</td>
                   <td>{q.body}</td>
                   <td data-testid="my-choice">
-                    {mine ? `${mine}. ${q.choices[mine - 1] ?? ''}` : '고르지 않음'}
+                    {mine
+                      ? `${shownPos(qid, mine) ?? mine}. ${q.choices[mine - 1] ?? ''}`
+                      : '고르지 않음'}
                   </td>
                   {revealed && (
                     <td data-testid="correct-choice">
                       {q.correct_choice
-                        ? `${q.correct_choice}. ${q.choices[q.correct_choice - 1] ?? ''}`
+                        ? `${shownPos(qid, q.correct_choice) ?? q.correct_choice}. ` +
+                          `${q.choices[q.correct_choice - 1] ?? ''}`
                         : '-'}
                     </td>
                   )}
