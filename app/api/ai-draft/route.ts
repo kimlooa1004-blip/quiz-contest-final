@@ -116,19 +116,27 @@ export async function POST(req: Request) {
   if (drafts.length === 0) return bad('AI가 문항을 만들지 못했습니다.', 502);
 
   // 공고 2.2절 2번: AI가 만든 것도 초안으로 들어가 승인 과정을 거친다
-  const { error } = await sb.from('qz_questions').insert(
-    drafts.map((d) => ({
-      contest_id: contestId,
-      body: d.body,
-      choices: d.choices,
-      correct_choice: d.correct_choice,
-      criterion: d.criterion,
-      evidence: d.evidence,
-      evidence_source: d.evidence_source,
-      origin: 'ai' as const,
-    })),
-  );
+  const { data: saved, error } = await sb
+    .from('qz_questions')
+    .insert(
+      drafts.map((d) => ({
+        contest_id: contestId,
+        body: d.body,
+        choices: d.choices,
+        correct_choice: d.correct_choice,
+        criterion: d.criterion,
+        evidence: d.evidence,
+        evidence_source: d.evidence_source,
+        origin: 'ai' as const,
+      })),
+    )
+    .select('id');
   if (error) return bad(`초안을 저장하지 못했습니다: ${error.message}`);
 
-  return ok({ count: drafts.length });
+  // 화면이 서버를 한 번 더 기다리지 않고 바로 초안 카드를 그릴 수 있게 만든 문항을 함께 돌려준다
+  const ids = (saved ?? []).map((r) => r.id as string);
+  return ok({
+    count: ids.length,
+    questions: drafts.map((d, i) => ({ id: ids[i], ...d, origin: 'ai' as const })),
+  });
 }

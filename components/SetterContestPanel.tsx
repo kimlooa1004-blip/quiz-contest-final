@@ -3,7 +3,7 @@
  *
  *  12/04 보완: 초안 카드 안에 본문을 '글자로' 보이고 같은 카드에 question-approve 를 둔다.
  *             한 카드 안에 다른 초안의 본문을 두지 않는다. */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Result from '@/components/Result';
@@ -34,8 +34,19 @@ export default function SetterContestPanel({
   const [busy, setBusy] = useState(false);
   const router = useRouter();
 
-  const drafts = questions.filter((q) => !q.approved);
-  const approved = questions.filter((q) => q.approved);
+  /** 화면에 그리는 문항 목록.
+   *
+   *  서버가 내려준 `questions` 로 시작하지만, 저장·승인이 성공하면 서버를 기다리지 않고
+   *  여기부터 먼저 고친다. `router.refresh()` 가 무료 요금제에서 5초보다 오래 걸릴 때가
+   *  있어, 승인한 문항에 question-approve 가 잠시 남는 일을 없애기 위함이다.
+   *  (공고 2.6.5항: question-approve 는 승인한 문항에 두지 말아야 함)
+   *
+   *  서버 자료가 새로 오면 그것이 최종이므로 그대로 따른다. */
+  const [rows, setRows] = useState<QuestionRow[]>(questions);
+  useEffect(() => { setRows(questions); }, [questions]);
+
+  const drafts = rows.filter((q) => !q.approved);
+  const approved = rows.filter((q) => q.approved);
 
   async function post(url: string, body: unknown): Promise<Record<string, unknown> | null> {
     const res = await fetch(url, {
@@ -75,6 +86,22 @@ export default function SetterContestPanel({
       );
     } else {
       setResult(`초안 ${json.count ?? 0}개를 만들었습니다. 아래에서 확인하고 승인하세요.`);
+      // 서버가 함께 돌려준 초안을 바로 그린다
+      const made = Array.isArray(json.questions) ? (json.questions as QuestionRow[]) : [];
+      if (made.length > 0) {
+        setRows((prev) => [
+          ...prev,
+          ...made.map((d) => ({
+            ...d,
+            approved: false,
+            criterion: d.criterion ?? '',
+            evidence: d.evidence ?? '',
+            evidence_source: d.evidence_source ?? '',
+            origin: 'ai' as const,
+            created_at: new Date().toISOString(),
+          })),
+        ]);
+      }
       router.refresh();
     }
     setBusy(false);
@@ -84,8 +111,7 @@ export default function SetterContestPanel({
     e.preventDefault();
     const form = e.currentTarget;
     const fd = new FormData(form);
-    setBusy(true); setResult('');
-    const r = await post('/api/questions', {
+    const sent = {
       contest_id: contestId,
       body: String(fd.get('body') ?? ''),
       choices: [1, 2, 3, 4].map((n) => String(fd.get(`choice${n}`) ?? '')),
@@ -93,15 +119,45 @@ export default function SetterContestPanel({
       criterion: String(fd.get('criterion') ?? ''),
       evidence: String(fd.get('evidence') ?? ''),
       evidence_source: String(fd.get('evidence_source') ?? ''),
-    });
-    if (r) { form.reset(); setResult('초안으로 저장했습니다. 아래에서 승인하세요.'); router.refresh(); }
+    };
+    setBusy(true); setResult('');
+    const r = await post('/api/questions', sent);
+    if (r) {
+      form.reset();
+      setResult('초안으로 저장했습니다. 아래에서 승인하세요.');
+      // 저장이 끝났으므로 서버를 기다리지 않고 초안 카드를 바로 그린다
+      if (typeof r.id === 'string') {
+        setRows((prev) => [
+          ...prev,
+          {
+            id: r.id as string,
+            body: sent.body,
+            choices: sent.choices,
+            correct_choice: sent.correct_choice,
+            approved: false,
+            criterion: sent.criterion,
+            evidence: sent.evidence,
+            evidence_source: sent.evidence_source,
+            origin: 'manual',
+            created_at: new Date().toISOString(),
+          },
+        ]);
+      }
+      router.refresh();
+    }
     setBusy(false);
   }
 
   async function onApprove(questionId: string) {
     setBusy(true); setResult('');
     const r = await post('/api/questions/approve', { question_id: questionId });
-    if (r) { setResult('승인했습니다.'); router.refresh(); }
+    if (r) {
+      setResult('승인했습니다.');
+      // 승인이 끝났으므로 서버를 기다리지 않고 「승인한 문항」으로 옮긴다.
+      // 이 문항의 question-approve 가 화면에서 바로 사라진다. (공고 2.6.5항)
+      setRows((prev) => prev.map((q) => (q.id === questionId ? { ...q, approved: true } : q)));
+      router.refresh();
+    }
     setBusy(false);
   }
 
