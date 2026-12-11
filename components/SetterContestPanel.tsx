@@ -196,47 +196,47 @@ export default function SetterContestPanel({
         <h3>문항 넣기</h3>
         <form onSubmit={onSaveQuestion}>
           <label htmlFor="question-body">본문</label>
-          <textarea id="question-body" data-testid="question-body" name="body" required disabled={locked} />
+          <textarea id="question-body" data-testid="question-body" name="body" required disabled={locked || busy} />
 
           <label htmlFor="question-choice-1">선택지 1</label>
           <input id="question-choice-1" data-testid="question-choice-1"
-                 name="choice1" type="text" required disabled={locked} />
+                 name="choice1" type="text" required disabled={locked || busy} />
 
           <label htmlFor="question-choice-2">선택지 2</label>
           <input id="question-choice-2" data-testid="question-choice-2"
-                 name="choice2" type="text" required disabled={locked} />
+                 name="choice2" type="text" required disabled={locked || busy} />
 
           <label htmlFor="question-choice-3">선택지 3</label>
           <input id="question-choice-3" data-testid="question-choice-3"
-                 name="choice3" type="text" required disabled={locked} />
+                 name="choice3" type="text" required disabled={locked || busy} />
 
           <label htmlFor="question-choice-4">선택지 4</label>
           <input id="question-choice-4" data-testid="question-choice-4"
-                 name="choice4" type="text" required disabled={locked} />
+                 name="choice4" type="text" required disabled={locked || busy} />
 
           <label htmlFor="question-correct">정답 (선택지 번호 1~4)</label>
           <input
             id="question-correct" data-testid="question-correct" name="correct"
-            type="number" min={1} max={4} step={1} required disabled={locked}
+            type="number" min={1} max={4} step={1} required disabled={locked || busy}
           />
 
           <label htmlFor="question-criterion">판단 기준</label>
           <input
             id="question-criterion" data-testid="question-criterion" name="criterion"
-            type="text" disabled={locked}
+            type="text" disabled={locked || busy}
             placeholder="최상급 표현(가장·최초·최고·제일·최대·최소)이 있으면 반드시 적습니다."
           />
 
           <label htmlFor="question-evidence">근거 문장</label>
           <textarea
-            id="question-evidence" data-testid="question-evidence" name="evidence" disabled={locked}
+            id="question-evidence" data-testid="question-evidence" name="evidence" disabled={locked || busy}
             placeholder="자료에서 그대로 따온 문장"
           />
 
           <label htmlFor="question-evidence-source">근거의 출처</label>
           <input
             id="question-evidence-source" data-testid="question-evidence-source"
-            name="evidence_source" type="text" disabled={locked}
+            name="evidence_source" type="text" disabled={locked || busy}
             placeholder="자료를 어디서 가져왔는지"
           />
 
