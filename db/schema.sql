@@ -619,3 +619,14 @@ grant execute on function qz_my_role() to service_role;
 grant execute on function qz_is_setter_of(uuid) to service_role;
 grant execute on function qz_revealed(uuid) to service_role;
 grant execute on function qz_norm(text) to service_role;
+
+-- 트리거 함수는 트리거가 부를 때 실행 권한을 보지 않는다.
+-- 따라서 PUBLIC 에 남아 있던 기본 실행 권한을 회수한다. (마이그레이션 qz_07_tighten_function_privileges)
+revoke all on function qz_profiles_guard()        from public, anon, authenticated;
+revoke all on function qz_questions_guard()       from public, anon, authenticated;
+revoke all on function qz_responses_guard()       from public, anon, authenticated;
+revoke all on function qz_attempts_insert_guard() from public, anon, authenticated;
+revoke all on function qz_attempts_update_guard() from public, anon, authenticated;
+
+-- search_path 를 고정해 함수 해석이 호출자의 search_path 에 흔들리지 않게 한다.
+alter function qz_norm(text) set search_path = public, pg_temp;
