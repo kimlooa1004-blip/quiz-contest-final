@@ -171,8 +171,9 @@ begin
     return new;
   end if;
 
-  -- 승인으로 바뀌는 순간에만 4조건을 본다 (공고 2.5절 3번)
-  if new.approved and not old.approved then
+  -- 승인된 상태의 문항은 수정으로도 4조건을 다시 본다 (공고 2.5절 3번).
+  -- 승인으로 바뀔 때만 보면 승인한 뒤 PostgREST로 근거 문장 등을 고쳐 우회할 수 있다.
+  if new.approved then
     whole := coalesce(new.body, '') || ' ' || array_to_string(new.choices, ' ');
 
     -- (1) 최상급 표현이 있으면 판단 기준이 있어야 한다
