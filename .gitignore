@@ -32,3 +32,6 @@ yarn-error.log*
 
 # 대화 기록은 저장소에 커밋하지 않는다 (공고 4.1절 6번)
 session-export-*.zip
+
+# 타입스크립트 증분 빌드 정보
+tsconfig.tsbuildinfo
